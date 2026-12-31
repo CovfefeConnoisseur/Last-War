@@ -3,6 +3,14 @@
 All notable changes to the personal Last War: Survival command tools are recorded here.
 Packages are named `lw-command-post-YYYY-MM-DD-HHMM.zip`.
 
+## 2026-12-30 — Import Alliance Roster from URL
+- Added an “Import from URL” field under R4/5 so a public CSV link can be loaded directly (in addition to file upload).
+
+## 2026-12-30 — R4/5 tab polish
+- R4/5 tab now has a soldier helmet icon (🪖) to match the other tabs.
+- Alliance roster list is shown above the action buttons.
+- Prev / Next pagination buttons are smaller so they don’t crowd the list.
+
 ## 2026-12-30 — Schedule Conductors row grouping
 - Each day is now a row header. Under it, the two inputs are labeled only “Reset Train” and “12:00 Train”.
 

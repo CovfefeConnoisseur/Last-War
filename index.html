@@ -1090,16 +1090,6 @@
             Alliance Roster Database (ARD). Up to 100 members. Sort by clicking column headers. Previous Train Dates are stored but not shown in the list.
           </p>
 
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-            <button class="btn btn-primary" id="btn-ard-add" type="button">+ Add Member</button>
-            <button class="btn btn-ghost" id="btn-ard-upload" type="button">Upload CSV</button>
-            <input type="file" id="ard-file-upload" accept=".csv,text/csv" style="display:none;" />
-            <button class="btn btn-ghost" id="btn-ard-template" type="button">Download Template</button>
-            <button class="btn btn-ghost" id="btn-ard-custom-field" type="button">+ Custom Field</button>
-          </div>
-
-          <div id="ard-custom-fields" style="margin-bottom:10px; font-size:0.85rem; color:var(--muted);"></div>
-
           <div style="overflow-x:auto; margin-bottom:8px;">
             <table id="ard-table" style="width:100%; border-collapse:collapse; font-size:0.85rem;">
               <thead>
@@ -1109,7 +1099,22 @@
             </table>
           </div>
 
-          <div id="ard-pagination" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.85rem;"></div>
+          <div id="ard-pagination" style="display:flex; justify-content:space-between; align-items:center; margin:6px 0 14px; font-size:0.85rem;"></div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button class="btn btn-primary" id="btn-ard-add" type="button">+ Add Member</button>
+            <button class="btn btn-ghost" id="btn-ard-upload" type="button">Upload CSV</button>
+            <input type="file" id="ard-file-upload" accept=".csv,text/csv" style="display:none;" />
+            <button class="btn btn-ghost" id="btn-ard-template" type="button">Download Template</button>
+            <button class="btn btn-ghost" id="btn-ard-custom-field" type="button">+ Custom Field</button>
+          </div>
+
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+            <input type="url" id="ard-csv-url" placeholder="https://…/roster.csv" style="flex:1; min-width:180px;" />
+            <button class="btn btn-ghost" id="btn-ard-url" type="button">Import from URL</button>
+          </div>
+
+          <div id="ard-custom-fields" style="margin-bottom:10px; font-size:0.85rem; color:var(--muted);"></div>
 
           <div id="ard-form-wrap" style="display:none; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
             <h3 style="margin:0 0 10px; font-size:1rem;">Member Details</h3>
@@ -1459,7 +1464,7 @@
         { id: "train",    label: "🚂 Train",  emoji: "🚂" },
         { id: "hedge",    label: "🦔 Hedge",  emoji: "🦔" },
         { id: "buffs",    label: "⚙ Buffs",  emoji: "⚙" },
-        { id: "r45",      label: "R4/5",     emoji: "R4/5" },
+        { id: "r45",      label: "🪖 R4/5",  emoji: "🪖" },
         { id: "settings", label: "⚙ Settings", emoji: "⚙" }
       ];
 
@@ -3191,9 +3196,9 @@
         const pag = document.getElementById("ard-pagination");
         const totalPages = Math.max(1, Math.ceil(members.length / 10));
         pag.innerHTML =
-          '<button type="button" class="btn btn-ghost" id="ard-prev" ' + (ardPage <= 0 ? "disabled" : "") + '>← Prev</button>' +
+          '<button type="button" class="btn btn-ghost" id="ard-prev" style="padding:4px 10px; font-size:0.8rem;" ' + (ardPage <= 0 ? "disabled" : "") + '>← Prev</button>' +
           '<span>Page ' + (ardPage + 1) + ' of ' + totalPages + ' (' + members.length + ' members)</span>' +
-          '<button type="button" class="btn btn-ghost" id="ard-next" ' + (ardPage >= totalPages - 1 ? "disabled" : "") + '>Next →</button>';
+          '<button type="button" class="btn btn-ghost" id="ard-next" style="padding:4px 10px; font-size:0.8rem;" ' + (ardPage >= totalPages - 1 ? "disabled" : "") + '>Next →</button>';
         const prev = document.getElementById("ard-prev");
         const next = document.getElementById("ard-next");
         if (prev) prev.addEventListener("click", () => { if (ardPage > 0) { ardPage--; renderArd(); } });
@@ -3322,6 +3327,45 @@
         URL.revokeObjectURL(a.href);
       });
 
+      function importArdFromRows(rows) {
+        if (!rows || rows.length < 2) {
+          showArdStatus("No data found in CSV.", "var(--red)");
+          return;
+        }
+        const headers = rows[0].map(h => String(h).trim().toLowerCase());
+        const added = [];
+        for (let i = 1; i < rows.length; i++) {
+          if ((state.ardMembers || []).length >= 100) break;
+          const row = rows[i];
+          if (!row || row.every(c => !c || !String(c).trim())) continue;
+          const m = ensureMember({});
+          headers.forEach((h, idx) => {
+            const val = row[idx] != null ? String(row[idx]).trim() : "";
+            if (!val) return;
+            if (h.includes("name")) m.name = val;
+            else if (h.includes("total power") && !h.includes("hero")) m.totalPower = Number(val.replace(/,/g, "")) || val;
+            else if (h.includes("hero")) m.totalHeroPower = Number(val.replace(/,/g, "")) || val;
+            else if (h.includes("squad 1") || h.includes("squad1")) m.squad1 = Number(val.replace(/,/g, "")) || val;
+            else if (h.includes("squad 2") || h.includes("squad2")) m.squad2 = Number(val.replace(/,/g, "")) || val;
+            else if (h.includes("squad 3") || h.includes("squad3")) m.squad3 = Number(val.replace(/,/g, "")) || val;
+            else if (h.includes("squad 4") || h.includes("squad4")) m.squad4 = Number(val.replace(/,/g, "")) || val;
+            else if (h.includes("hq")) m.hqLevel = Number(val) || val;
+            else if (h.includes("rank")) m.rank = val;
+            else if (h.includes("note")) m.notes = val;
+            else if (h.includes("last train")) m.lastTrainDate = val;
+            else if (h.includes("previous")) m.previousTrainDates = val.split(/[;,\n]/).map(s => s.trim()).filter(Boolean);
+          });
+          if (m.name) {
+            state.ardMembers = state.ardMembers || [];
+            state.ardMembers.push(m);
+            added.push(m.name);
+          }
+        }
+        save();
+        renderArd();
+        showArdStatus("Imported " + added.length + " member(s).", "var(--green)");
+      }
+
       document.getElementById("btn-ard-upload").addEventListener("click", () => {
         document.getElementById("ard-file-upload").click();
       });
@@ -3332,49 +3376,31 @@
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            const rows = parseCSV(reader.result);
-            if (!rows || rows.length < 2) {
-              showArdStatus("No data found in CSV.", "var(--red)");
-              return;
-            }
-            const headers = rows[0].map(h => String(h).trim().toLowerCase());
-            const added = [];
-            for (let i = 1; i < rows.length; i++) {
-              if ((state.ardMembers || []).length >= 100) break;
-              const row = rows[i];
-              if (!row || row.every(c => !c || !String(c).trim())) continue;
-              const m = ensureMember({});
-              headers.forEach((h, idx) => {
-                const val = row[idx] != null ? String(row[idx]).trim() : "";
-                if (!val) return;
-                if (h.includes("name")) m.name = val;
-                else if (h.includes("total power") && !h.includes("hero")) m.totalPower = Number(val.replace(/,/g, "")) || val;
-                else if (h.includes("hero")) m.totalHeroPower = Number(val.replace(/,/g, "")) || val;
-                else if (h.includes("squad 1") || h.includes("squad1")) m.squad1 = Number(val.replace(/,/g, "")) || val;
-                else if (h.includes("squad 2") || h.includes("squad2")) m.squad2 = Number(val.replace(/,/g, "")) || val;
-                else if (h.includes("squad 3") || h.includes("squad3")) m.squad3 = Number(val.replace(/,/g, "")) || val;
-                else if (h.includes("squad 4") || h.includes("squad4")) m.squad4 = Number(val.replace(/,/g, "")) || val;
-                else if (h.includes("hq")) m.hqLevel = Number(val) || val;
-                else if (h.includes("rank")) m.rank = val;
-                else if (h.includes("note")) m.notes = val;
-                else if (h.includes("last train")) m.lastTrainDate = val;
-                else if (h.includes("previous")) m.previousTrainDates = val.split(/[;,\n]/).map(s => s.trim()).filter(Boolean);
-              });
-              if (m.name) {
-                state.ardMembers = state.ardMembers || [];
-                state.ardMembers.push(m);
-                added.push(m.name);
-              }
-            }
-            save();
-            renderArd();
-            showArdStatus("Imported " + added.length + " member(s).", "var(--green)");
+            importArdFromRows(parseCSV(reader.result));
           } catch (err) {
             showArdStatus("CSV parse failed.", "var(--red)");
           }
           e.target.value = "";
         };
         reader.readAsText(file);
+      });
+
+      document.getElementById("btn-ard-url").addEventListener("click", async () => {
+        const url = (document.getElementById("ard-csv-url").value || "").trim();
+        if (!url) {
+          showArdStatus("Enter a CSV URL first.", "var(--red)");
+          return;
+        }
+        showArdStatus("Loading…", "var(--muted)");
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const text = await res.text();
+          importArdFromRows(parseCSV(text));
+        } catch (err) {
+          showArdStatus("Could not load URL. Make sure the link is public and allows CORS.", "var(--red)");
+          console.warn(err);
+        }
       });
 
       function showArdStatus(msg, color) {
