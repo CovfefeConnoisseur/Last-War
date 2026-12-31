@@ -1,4 +1,4 @@
-const CACHE = "lw-ops-v5";
+const CACHE = "lw-ops-v7";
 const ASSETS = [
   "./",
   "./index.html",

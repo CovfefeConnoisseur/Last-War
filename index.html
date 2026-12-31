@@ -1067,7 +1067,7 @@
           <label for="sched-monday">Week starting (Monday)</label>
           <input type="date" id="sched-monday" />
           <p class="hint" id="sched-week-label" style="margin-top:6px;">Select a Monday to set the week.</p>
-          <div id="sched-names" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px;"></div>
+          <div id="sched-names" style="display:flex; flex-direction:column; gap:14px; margin-top:14px;"></div>
           <button class="btn btn-primary" id="btn-gen-schedule" style="margin-top:14px;">Generate Schedule Image</button>
           <p class="hint">14 conductors per week. Default is TBD. Names are placed in the gold boxes on the template.</p>
         </div>
@@ -2903,13 +2903,32 @@
       function buildSchedInputs() {
         const box = document.getElementById("sched-names");
         if (!box || box.children.length) return;
-        for (let i = 1; i <= 14; i++) {
-          const wrap = document.createElement("div");
-          wrap.innerHTML = '<label style="font-size:0.8rem;">Train ' + i + '</label>' +
-            '<input type="text" id="sched-name-' + i + '" value="TBD" placeholder="TBD" autocomplete="off" />';
-          box.appendChild(wrap);
-          attachNameSuggest(wrap.querySelector("input"));
-        }
+        const days = [
+          "Radar Training Day",
+          "Base Expansion Day",
+          "Age of Science Day",
+          "Train Heroes Day",
+          "Total Mobilization Day",
+          "Enemy Buster Day",
+          "Alliance Star Day"
+        ];
+        const slots = ["Reset Train", "12:00 Train"];
+        days.forEach((day, di) => {
+          const row = document.createElement("div");
+          row.innerHTML = '<div style="font-weight:600; margin-bottom:6px; color:var(--text);">' + day + '</div>';
+          const grid = document.createElement("div");
+          grid.style.cssText = "display:grid; grid-template-columns:1fr 1fr; gap:8px;";
+          slots.forEach((slot, si) => {
+            const i = di * 2 + si + 1;
+            const wrap = document.createElement("div");
+            wrap.innerHTML = '<label style="font-size:0.8rem;">' + slot + '</label>' +
+              '<input type="text" id="sched-name-' + i + '" value="TBD" placeholder="TBD" autocomplete="off" />';
+            grid.appendChild(wrap);
+            attachNameSuggest(wrap.querySelector("input"));
+          });
+          row.appendChild(grid);
+          box.appendChild(row);
+        });
       }
 
       function updateSchedWeek() {

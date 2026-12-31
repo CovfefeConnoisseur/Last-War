@@ -3,6 +3,14 @@
 All notable changes to the personal Last War: Survival command tools are recorded here.
 Packages are named `lw-command-post-YYYY-MM-DD-HHMM.zip`.
 
+## 2026-12-30 — Schedule Conductors row grouping
+- Each day is now a row header. Under it, the two inputs are labeled only “Reset Train” and “12:00 Train”.
+
+## 2026-12-30 — Schedule Conductors day labels
+- Conductor inputs are now labeled by day and slot instead of “Train 1”, “Train 2”, etc.
+- Seven days: Radar Training Day, Base Expansion Day, Age of Science Day, Train Heroes Day, Total Mobilization Day, Enemy Buster Day, Alliance Star Day.
+- Each day has two fields: “Reset Train” and “12:00 Train”.
+
 ## 2026-12-30 — Force service worker refresh
 - Bumped service worker cache to v5 so devices pick up the fixed index.html and stop serving the cached broken version. Tabs should reappear after a refresh.
 
