@@ -1,8 +1,9 @@
-const CACHE = "lw-ops-v4";
+const CACHE = "lw-ops-v5";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./train-template.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png"

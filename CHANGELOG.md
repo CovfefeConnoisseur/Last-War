@@ -3,6 +3,9 @@
 All notable changes to the personal Last War: Survival command tools are recorded here.
 Packages are named `lw-command-post-YYYY-MM-DD-HHMM.zip`.
 
+## 2026-12-30 — Force service worker refresh
+- Bumped service worker cache to v5 so devices pick up the fixed index.html and stop serving the cached broken version. Tabs should reappear after a refresh.
+
 ## 2026-12-30 — Fix tabs disappearing
 - Moved the image lightbox markup before the script so the page initializes correctly. Tabs render again.
 
