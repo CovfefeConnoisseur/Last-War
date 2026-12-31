@@ -3,6 +3,9 @@
 All notable changes to the personal Last War: Survival command tools are recorded here.
 Packages are named `lw-command-post-YYYY-MM-DD-HHMM.zip`.
 
+## 2026-12-30 — Fix tabs disappearing
+- Moved the image lightbox markup before the script so the page initializes correctly. Tabs render again.
+
 ## 2026-12-30 — Schedule tweaks and contains-match name suggestions
 - Week label text is shifted slightly downward so it sits more centered in the blue banner.
 - Clicking the generated schedule image expands it full-screen for easier viewing (tap anywhere to close).
