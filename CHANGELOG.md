@@ -3,6 +3,18 @@
 All notable changes to the personal Last War: Survival command tools are recorded here.
 Packages are named `lw-command-post-YYYY-MM-DD-HHMM.zip`.
 
+## 2026-12-30 — Train History CSV from URL
+- Train History import section now has a “Load CSV from URL” option in addition to file upload and Google Sheet link.
+
+## 2026-12-30 — Pagination and URL import polish
+- Prev / Next buttons no longer stretch to full width.
+- Import from URL reveals the field; a Cancel button next to Load hides it and clears the field.
+
+## 2026-12-30 — Hide Hedge, fix pagination, collapsible URL import
+- Hedge tab is hidden for now (easy to restore later).
+- Prev / Next no longer crowd the page and member count text.
+- Import from URL button reveals the URL field only when tapped.
+
 ## 2026-12-30 — Import Alliance Roster from URL
 - Added an “Import from URL” field under R4/5 so a public CSV link can be loaded directly (in addition to file upload).
 

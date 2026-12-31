@@ -1053,6 +1053,10 @@
             <label for="train-file-upload">Upload Spreadsheet (CSV)</label>
             <input type="file" id="train-file-upload" accept=".csv,text/csv" style="display:none;" />
             <button class="btn btn-ghost" id="btn-upload-train" style="margin-top:4px;">Choose CSV File</button>
+            <div style="margin:16px 0; text-align:center; color:var(--muted); font-size:0.8rem;">— or —</div>
+            <label for="train-csv-url">Load CSV from web address</label>
+            <input type="url" id="train-csv-url" placeholder="https://…/trains.csv" />
+            <button class="btn btn-ghost" id="btn-train-csv-url" style="margin-top:8px;">Load CSV from URL</button>
             <p class="hint">
               For Google Sheets, share so anyone with the link can view. The app looks for columns containing “Date”, “Last Train”, or similar, and “Name” / “Conductor”.
             </p>
@@ -1099,7 +1103,7 @@
             </table>
           </div>
 
-          <div id="ard-pagination" style="display:flex; justify-content:space-between; align-items:center; margin:6px 0 14px; font-size:0.85rem;"></div>
+          <div id="ard-pagination" style="display:flex; align-items:center; gap:10px; margin:6px 0 14px; font-size:0.85rem;"></div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
             <button class="btn btn-primary" id="btn-ard-add" type="button">+ Add Member</button>
@@ -1107,11 +1111,14 @@
             <input type="file" id="ard-file-upload" accept=".csv,text/csv" style="display:none;" />
             <button class="btn btn-ghost" id="btn-ard-template" type="button">Download Template</button>
             <button class="btn btn-ghost" id="btn-ard-custom-field" type="button">+ Custom Field</button>
-          </div>
-
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
-            <input type="url" id="ard-csv-url" placeholder="https://…/roster.csv" style="flex:1; min-width:180px;" />
             <button class="btn btn-ghost" id="btn-ard-url" type="button">Import from URL</button>
+          </div>
+          <div id="ard-url-wrap" style="display:none; margin-bottom:12px;">
+            <input type="url" id="ard-csv-url" placeholder="https://…/roster.csv" style="width:100%; margin-bottom:6px;" />
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary" id="btn-ard-url-go" type="button" style="width:auto;">Load</button>
+              <button class="btn btn-ghost" id="btn-ard-url-cancel" type="button" style="width:auto;">Cancel</button>
+            </div>
           </div>
 
           <div id="ard-custom-fields" style="margin-bottom:10px; font-size:0.85rem; color:var(--muted);"></div>
@@ -1462,7 +1469,7 @@
         { id: "power",    label: "⚡ Power",  emoji: "⚡" },
         { id: "help",     label: "🤝 Help",   emoji: "🤝" },
         { id: "train",    label: "🚂 Train",  emoji: "🚂" },
-        { id: "hedge",    label: "🦔 Hedge",  emoji: "🦔" },
+        // { id: "hedge",    label: "🦔 Hedge",  emoji: "🦔" },  // hidden for now
         { id: "buffs",    label: "⚙ Buffs",  emoji: "⚙" },
         { id: "r45",      label: "🪖 R4/5",  emoji: "🪖" },
         { id: "settings", label: "⚙ Settings", emoji: "⚙" }
@@ -3037,6 +3044,30 @@
 
       document.getElementById("btn-refresh-train").addEventListener("click", refreshTrain);
 
+      function importTrainFromRows(rows, sourceLabel) {
+        if (!rows || rows.length < 2) throw new Error("File appears empty or has no data rows.");
+        const headers = rows[0];
+        const { dateIdx, nameIdx } = detectColumns(headers);
+        const entries = [];
+        for (let i = 1; i < rows.length; i++) {
+          const row = rows[i];
+          const name = (row[nameIdx] || "").trim();
+          const dateStr = (row[dateIdx] || "").trim();
+          if (!name && !dateStr) continue;
+          const dt = parseDate(dateStr);
+          entries.push({
+            name: name || "(no name)",
+            dateStr: dateStr || "",
+            date: dt ? dt.getTime() : 0
+          });
+        }
+        entries.sort((a, b) => b.date - a.date);
+        state.trainHistory = entries;
+        save();
+        renderTrainHistory();
+        setTrainStatus("Loaded " + entries.length + " entries" + (sourceLabel ? " from " + sourceLabel : "") + ".", false);
+      }
+
       document.getElementById("btn-upload-train").addEventListener("click", () => {
         document.getElementById("train-file-upload").click();
       });
@@ -3048,35 +3079,31 @@
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            const text = reader.result;
-            const rows = parseCSV(text);
-            if (rows.length < 2) throw new Error("File appears empty or has no data rows.");
-            const headers = rows[0];
-            const { dateIdx, nameIdx } = detectColumns(headers);
-            const entries = [];
-            for (let i = 1; i < rows.length; i++) {
-              const row = rows[i];
-              const name = (row[nameIdx] || "").trim();
-              const dateStr = (row[dateIdx] || "").trim();
-              if (!name && !dateStr) continue;
-              const dt = parseDate(dateStr);
-              entries.push({
-                name: name || "(no name)",
-                dateStr: dateStr || "",
-                date: dt ? dt.getTime() : 0
-              });
-            }
-            entries.sort((a, b) => b.date - a.date);
-            state.trainHistory = entries;
-            save();
-            renderTrainHistory();
-            setTrainStatus("Loaded " + entries.length + " entries from file.", false);
+            importTrainFromRows(parseCSV(reader.result), "file");
           } catch (err) {
             setTrainStatus(err.message || "Could not read the file.", true);
             console.warn(err);
           }
         };
         reader.readAsText(file);
+      });
+
+      document.getElementById("btn-train-csv-url").addEventListener("click", async () => {
+        const url = (document.getElementById("train-csv-url").value || "").trim();
+        if (!url) {
+          setTrainStatus("Enter a CSV URL first.", true);
+          return;
+        }
+        setTrainStatus("Loading…", false);
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const text = await res.text();
+          importTrainFromRows(parseCSV(text), "URL");
+        } catch (err) {
+          setTrainStatus("Could not load URL. Make sure the link is public and allows CORS.", true);
+          console.warn(err);
+        }
       });
 
       // ---- Alliance Roster Database (ARD) ----
@@ -3196,9 +3223,9 @@
         const pag = document.getElementById("ard-pagination");
         const totalPages = Math.max(1, Math.ceil(members.length / 10));
         pag.innerHTML =
-          '<button type="button" class="btn btn-ghost" id="ard-prev" style="padding:4px 10px; font-size:0.8rem;" ' + (ardPage <= 0 ? "disabled" : "") + '>← Prev</button>' +
-          '<span>Page ' + (ardPage + 1) + ' of ' + totalPages + ' (' + members.length + ' members)</span>' +
-          '<button type="button" class="btn btn-ghost" id="ard-next" style="padding:4px 10px; font-size:0.8rem;" ' + (ardPage >= totalPages - 1 ? "disabled" : "") + '>Next →</button>';
+          '<button type="button" class="btn btn-ghost" id="ard-prev" style="width:auto; padding:4px 10px; font-size:0.8rem; flex:0 0 auto;" ' + (ardPage <= 0 ? "disabled" : "") + '>← Prev</button>' +
+          '<span style="flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Page ' + (ardPage + 1) + ' of ' + totalPages + ' · ' + members.length + ' members</span>' +
+          '<button type="button" class="btn btn-ghost" id="ard-next" style="width:auto; padding:4px 10px; font-size:0.8rem; flex:0 0 auto;" ' + (ardPage >= totalPages - 1 ? "disabled" : "") + '>Next →</button>';
         const prev = document.getElementById("ard-prev");
         const next = document.getElementById("ard-next");
         if (prev) prev.addEventListener("click", () => { if (ardPage > 0) { ardPage--; renderArd(); } });
@@ -3385,7 +3412,18 @@
         reader.readAsText(file);
       });
 
-      document.getElementById("btn-ard-url").addEventListener("click", async () => {
+      document.getElementById("btn-ard-url").addEventListener("click", () => {
+        const wrap = document.getElementById("ard-url-wrap");
+        wrap.style.display = "block";
+        document.getElementById("ard-csv-url").focus();
+      });
+
+      document.getElementById("btn-ard-url-cancel").addEventListener("click", () => {
+        document.getElementById("ard-url-wrap").style.display = "none";
+        document.getElementById("ard-csv-url").value = "";
+      });
+
+      document.getElementById("btn-ard-url-go").addEventListener("click", async () => {
         const url = (document.getElementById("ard-csv-url").value || "").trim();
         if (!url) {
           showArdStatus("Enter a CSV URL first.", "var(--red)");
